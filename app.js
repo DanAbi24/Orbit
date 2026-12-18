@@ -128,24 +128,35 @@ function showMap(visible){
 let traveling=false, destination=0, speed=1, progress=0;
 const panel=$('#flightPanel'),vista=$('#vista'),horizon=$('#horizon');
 // Project the same sightline at rest and at the start of a flight.
+// Compress orbital distances so each world stays selectable along the flight axis.
+const bearings=[0,0,-.9,.88,-.62,.53,-.40,.28,-.09];
+const depths=[0,1,1.3,1.62,2.08,2.6,3.3,4.2,5.3];
 function sightline(index){
- const narrow=innerWidth<=760;
- const distance=(index-1)/7;
- const t=narrow?distance:distance*(1.33-.33*distance);
- const x=narrow?17+61*t:9+85*t;
- const y=narrow?76-49*t:59-32*t;
- const diameter=narrow
-  ? Math.min(54,innerWidth*.133)*(1-.56*t)
-  : Math.min(144,innerWidth*.108,innerHeight*.212)*(1-.76*t);
- return [x,y,diameter];
+ const phone=innerWidth<=760;
+ const height=vista.clientHeight;
+ const width=vista.clientWidth;
+ const depth=depths[index];
+ const x=50+bearings[index]*(phone?39:23)/Math.sqrt(depth);
+ const y=phone?19+59/depth:1+69/depth;
+ const size=Math.min(height*(phone?.218:.36),width*(phone?.35:.19));
+ return [x,y,Math.max(phone?23:28,size/depth)];
 }
 const targets=planets.map(([name],i)=>{
  const node=document.createElement('button');
  node.className='target';
+ node.style.zIndex=String(10-i);
+ node.style.setProperty('--light',planets[i][2]);
+ node.style.setProperty('--depth',1/(depths[i]||1));
  node.innerHTML='<span class="mini '+(i===6?'ring':'')+'" style="background-image:url('+images[i].src+')"></span><span>'+name+'</span>';
  node.onclick=()=>visit(i);
  $('#targets').append(node);
  return node;
+});
+vista.addEventListener('pointermove',event=>{
+ if(traveling||reduce.matches||event.pointerType!=='mouse')return;
+ const rect=vista.getBoundingClientRect();
+ vista.style.setProperty('--look-x',((.5-(event.clientX-rect.left)/rect.width)*34)+'px');
+ vista.style.setProperty('--look-y',((.5-(event.clientY-rect.top)/rect.height)*18)+'px');
 });
 function place(node,x,y,size,opacity){
  node.style.left=x+'%';
@@ -227,9 +238,9 @@ function fly(i){
    const pan=Math.min(1,position*1.35);
    const approach=pan*pan*(3-2*pan);
    const depth=1/Math.max(.14,z+.48);
-   const lateral=target?0:(index%2?1:-1)*(26+index%3*4);
+   const lateral=target?0:(bearings[index]||.8)*37;
    const px=50+lateral*depth;
-   const py=43+(target?0:(index%3-1)*16*depth);
+   const py=43+(target?0:19*depth);
    const blend=current===0?approach:1;
    const diameter=Math.min(innerWidth,innerHeight)*.25*depth;
 
@@ -261,7 +272,7 @@ function arrive(i){
  document.documentElement.style.setProperty('--accent',accent);
  $('#type').textContent=!i?'View from the Sun':type+'  /  '+['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth'][current-1]+' from the Sun';
  $('h1').textContent=name;$('h1').classList.toggle('long',name.length>5);
- $('#intro').textContent=i?desc:'Choose a planet or scroll to launch.';
+ $('#intro').textContent=i?desc:'Select a world or scroll to fly forward.';
  $('#fallback').style.backgroundImage='url('+images[current].src+')';
  world.setAttribute('aria-label','Rotating '+name);
  longitude=current===3?.06:0;latitude=.1;

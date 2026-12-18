@@ -104,7 +104,7 @@ function resize(){
  if(size){world.width=world.height=size;gl?.viewport(0,0,size,size)}
  const stars=$('#stars'),ctx=stars.getContext('2d');
  stars.width=innerWidth;stars.height=innerHeight;
- for(let i=0;i<innerWidth*innerHeight/970;i++){
+ for(let i=0;i<innerWidth*innerHeight/1450;i++){
   ctx.fillStyle='rgba(195,221,255,'+Math.random()*.74+')';
   ctx.beginPath();ctx.arc(Math.random()*innerWidth,Math.random()*innerHeight,Math.random()**4+0.32,0,Math.PI*2);ctx.fill();
  }
@@ -127,8 +127,18 @@ function showMap(visible){
 }
 let traveling=false, destination=0, speed=1, progress=0;
 const panel=$('#flightPanel'),vista=$('#vista'),horizon=$('#horizon');
-const positions=[[50,50],[15,57],[31,37],[46,50],[58,28],[69,53],[81,34],[91,57],[94,17]];
-const sizes=[160,74,76,80,54,96,78,44,36];
+// Project the same sightline at rest and at the start of a flight.
+function sightline(index){
+ const narrow=innerWidth<=760;
+ const distance=(index-1)/7;
+ const t=narrow?distance:distance*(1.33-.33*distance);
+ const x=narrow?17+61*t:9+85*t;
+ const y=narrow?76-49*t:59-32*t;
+ const diameter=narrow
+  ? Math.min(54,innerWidth*.133)*(1-.56*t)
+  : Math.min(144,innerWidth*.108,innerHeight*.212)*(1-.76*t);
+ return [x,y,diameter];
+}
 const targets=planets.map(([name],i)=>{
  const node=document.createElement('button');
  node.className='target';
@@ -151,10 +161,7 @@ function launchView(){
  horizon.hidden=false;
  targets.forEach((node,i)=>{
   node.hidden=i===0;
-  node.style.setProperty('--row',[0,84,69,84,69,32,14,32,14][i]+'%');
-  node.style.setProperty('--col',[0,12,36,60,86,12,36,60,86][i]+'%');
-  const [x,y]=positions[i];
-  place(node,x,y,sizes[i]*Math.min(1,innerWidth/940),1);
+  if(i)place(node,...sightline(i),1);
  });
 }
 const dust=Array.from({length:420},()=>[Math.random()*Math.PI*2,Math.random(),.4+Math.random()]);
@@ -215,16 +222,17 @@ function fly(i){
    const z=(index-current)*direction-position;
    node.hidden=index===0 || z<-.4 || (index-current)*direction<0 || (index-i)*direction>0 && current!==0;
    if(node.hidden)return;
-   const [x,y]=positions[index];
+   const [x,y,initial]=sightline(index);
    const target=index===i;
-   const approach=Math.min(1,position*1.6);
+   const pan=Math.min(1,position*1.35);
+   const approach=pan*pan*(3-2*pan);
    const depth=1/Math.max(.14,z+.48);
    const lateral=target?0:(index%2?1:-1)*(26+index%3*4);
    const px=50+lateral*depth;
    const py=43+(target?0:(index%3-1)*16*depth);
    const blend=current===0?approach:1;
    const diameter=Math.min(innerWidth,innerHeight)*.25*depth;
-   const initial=sizes[index]*Math.min(1,innerWidth/940);
+
    place(node,x+(px-x)*blend,y+(py-y)*blend,initial+(diameter-initial)*blend,Math.min(1,(z+.4)*3,(index-i)*direction>0?1-approach:1));
   });
   requestAnimationFrame(advance);
@@ -253,7 +261,7 @@ function arrive(i){
  document.documentElement.style.setProperty('--accent',accent);
  $('#type').textContent=!i?'View from the Sun':type+'  /  '+['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth'][current-1]+' from the Sun';
  $('h1').textContent=name;$('h1').classList.toggle('long',name.length>5);
- $('#intro').textContent=i?desc:'Choose a planet ahead or scroll down to begin your flight.';
+ $('#intro').textContent=i?desc:'Choose a planet or scroll to launch.';
  $('#fallback').style.backgroundImage='url('+images[current].src+')';
  world.setAttribute('aria-label','Rotating '+name);
  longitude=current===3?.06:0;latitude=.1;

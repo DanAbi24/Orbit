@@ -136,9 +136,9 @@ function sightline(index){
  const height=vista.clientHeight;
  const width=vista.clientWidth;
  const depth=depths[index];
- const x=50+bearings[index]*(phone?39:23)/Math.sqrt(depth);
+ const x=50+bearings[index]*(phone?40:23)/Math.sqrt(depth);
  const y=phone?19+59/depth:1+69/depth;
- const size=Math.min(height*(phone?.218:.36),width*(phone?.35:.19));
+ const size=Math.min(height*(phone?.198:.36),width*(phone?.316:.19));
  return [x,y,Math.max(phone?23:28,size/depth)];
 }
 const targets=planets.map(([name],i)=>{

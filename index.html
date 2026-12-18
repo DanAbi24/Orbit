@@ -6,7 +6,7 @@
 <title>Orbit — Explore the Solar System</title>
 <meta name="description" content="Travel between eight worlds, rotate each planet and explore its surface and orbit. An interactive solar system by Daniel Abi.">
 <link rel="preload" href="sun.webp" as="image">
-<link rel="stylesheet" href="style.css?v=flight">
+<link rel="stylesheet" href="style.css?v=voyage">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -17,6 +17,12 @@
 </header>
 <main>
  <section id="planet">
+  <div id="vista"><div id="horizon"></div><div id="targets"></div></div>
+  <div id="flightPanel" hidden>
+   <div id="destination" aria-live="polite"></div>
+   <progress id="distance" max="1" value="0" aria-label="Journey progress"></progress>
+   <div id="speeds"><button>1×</button><button>2×</button><button>3×</button><button id="skip">Arrive now</button></div>
+  </div>
   <div id="globe"><canvas id="world" aria-label="Rotating planet"></canvas><div id="fallback" hidden></div></div>
   <div id="copy" aria-live="polite">
    <div class="eyebrow" id="type"></div>
@@ -36,5 +42,5 @@
  <a id="nasa" target="_blank" rel="noopener">Explore on NASA</a>
  <small>Created by Daniel Abi · <a href="https://github.com/jeromeetienne/threex.planets" target="_blank" rel="noopener">Texture credits</a></small>
 </dialog>
-<script src="app.js?v=flight"></script>
+<script src="app.js?v=voyage"></script>
 </body></html>

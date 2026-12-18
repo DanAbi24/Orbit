@@ -87,3 +87,7 @@ header,footer,#rail{min-width:0}
  #rail button{font-size:11px}
  .mini{width:29px}
 }
+
+html,body{overflow-x:clip}
+#audio b{max-width:100%}
+@media(max-width:760px){#audio b{width:1px;height:1px;overflow:hidden}}

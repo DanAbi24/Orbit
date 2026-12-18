@@ -91,3 +91,12 @@ header,footer,#rail{min-width:0}
 html,body{overflow-x:clip}
 #audio b{max-width:100%}
 @media(max-width:760px){#audio b{width:1px;height:1px;overflow:hidden}}
+
+#trails{position:fixed;inset:0;pointer-events:none;z-index:-1}
+.departing{position:absolute;inset:0;pointer-events:none}
+#rail button:first-child .mini{box-shadow:0 0 16px #ff982288}
+button:disabled{opacity:.32;cursor:default}
+#planet{touch-action:pan-x}
+#paths .sun{z-index:1}
+@media(max-width:760px){.hint{display:block;top:54%;bottom:auto;left:50%;font-size:11px}}
+@media(max-width:760px) and (max-height:790px){.hint{display:none}}

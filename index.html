@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbit — Explore the Solar System</title>
 <meta name="description" content="Travel between eight worlds, rotate each planet and explore its surface and orbit. An interactive solar system by Daniel Abi.">
-<link rel="preload" href="earth.webp" as="image">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="preload" href="sun.webp" as="image">
+<link rel="stylesheet" href="style.css?v=flight">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
-<header>
+<canvas id="trails" aria-hidden="true"></canvas><header>
  <button class="logo" aria-label="Orbit home"><i></i>ORBIT</button>
  <nav><button id="explore" aria-pressed="true">Explore</button><button id="system" aria-pressed="false">System map</button></nav>
  <button id="audio" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>Sound off</b></button>
@@ -26,15 +26,15 @@
   </div>
   <div class="hint">Drag to rotate · Scroll to travel</div>
  </section>
- <section id="map" hidden><div class="eyebrow">Select a planet</div><h2>Solar system</h2><div id="paths"><div class="sun"></div></div><small>Illustrative orbits · Sizes and distances simplified</small></section>
+ <section id="map" hidden><div class="eyebrow">Select a planet</div><h2>Solar system</h2><div id="paths"><button class="sun" aria-label="Sun"></button></div><small>Illustrative orbits · Sizes and distances simplified</small></section>
 </main>
 <footer><button id="prev" aria-label="Previous planet">‹</button><div id="rail"></div><button id="next" aria-label="Next planet">›</button></footer>
 <dialog aria-labelledby="name">
  <button id="close" aria-label="Close details">×</button>
- <div class="eyebrow">Planet profile</div><h2 id="name"></h2>
+ <div class="eyebrow sky-label">Planet profile</div><h2 id="name"></h2>
  <p id="fact"></p><dl></dl>
  <a id="nasa" target="_blank" rel="noopener">Explore on NASA</a>
  <small>Created by Daniel Abi · <a href="https://github.com/jeromeetienne/threex.planets" target="_blank" rel="noopener">Texture credits</a></small>
 </dialog>
-<script src="app.js"></script>
+<script src="app.js?v=flight"></script>
 </body></html>

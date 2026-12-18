@@ -1,4 +1,5 @@
 const planets=[
+ ['Sun','Star','#ffbc67','Our journey begins at the star that holds the solar system together.','Hydrogen nuclei fuse into helium in the core, releasing the energy that lights our sky. Sunlight takes about eight minutes to reach Earth.',1392700],
  ['Mercury','Rocky planet','#dfc9ae','The smallest planet races around the Sun in just 88 Earth days.','Ice hides inside polar craters where sunlight never reaches the floor.',4879,57.9,88],
  ['Venus','Rocky planet','#ffc685','A world of golden clouds with a surface hot enough to melt lead.','A thick carbon dioxide atmosphere traps heat. Venus turns so slowly that one rotation takes longer than a trip around the Sun.',12104,108.2,224.7],
  ['Earth','Rocky planet','#8bdcff','Our ocean world. The only planet known to support life.','Liquid water covers about 71% of Earth’s surface. Its magnetic field helps shield the atmosphere from the solar wind.',12742,149.6,365.25],
@@ -11,7 +12,7 @@ const planets=[
 const $=selector=>document.querySelector(selector);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const world=$('#world'),gl=$('#world').getContext('webgl',{alpha:true,premultipliedAlpha:false});
-let current=2,longitude=0,latitude=.1,drag=null,frame=0;
+let current=0,longitude=0,latitude=.1,drag=null,frame=0;
 const images=planets.map(([name])=>{
  const img=new Image();
  img.src=name.toLowerCase()+'.webp';
@@ -31,7 +32,7 @@ function setup(){
  varying vec2 uv;
  uniform sampler2D photo;
  uniform vec2 spin;
- uniform float rings;
+ uniform float rings,solar;
  uniform vec3 tint;
  void main(){
   vec2 p=uv*mix(1.49,2.12,rings);
@@ -51,6 +52,11 @@ function setup(){
    float rim=pow(1.-n.z,3.)*(.22+.75*bright);
    col=vec4(base*(.095+1.13*bright)+rim*tint,1.);
   }
+  if(solar>.5){
+   float rays=.82+.12*sin(atan(p.y,p.x)*59.+spin.x*25.)+.06*sin(atan(p.y,p.x)*143.);
+   if(r<1.) col=vec4(col.rgb*.25+texture2D(photo,vec2(fract(.5+atan(p.x,sqrt(1.-r*r))/6.283185+spin.x),.5-asin(p.y)/3.14159)).rgb*1.15+vec3(.24,.08,.01),1.);
+   else col=vec4(1.,.47,.09,(.8*exp(-edge*20.)+.32*exp(-edge*7.))*rays);
+  }
   if(rings>.5){
    vec2 s=mat2(.94,-.342,.342,.94)*p;
    float d=length(vec2(s.x,s.y*3.7));
@@ -68,7 +74,7 @@ function setup(){
  const pos=gl.getAttribLocation(program,'pos');
  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
  const uniform=name=>gl.getUniformLocation(program,name);
- const spin=uniform('spin'),rings=uniform('rings'),tint=uniform('tint');
+ const spin=uniform('spin'),solar=uniform('solar'),rings=uniform('rings'),tint=uniform('tint');
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -79,7 +85,8 @@ function setup(){
   if(!img.naturalWidth)return;
   if(loaded!==current){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-   gl.uniform1f(rings,current===5?1:0);
+   gl.uniform1f(solar,current===0?1:0);
+   gl.uniform1f(rings,current===6?1:0);
    gl.uniform3fv(tint,planets[current][2].slice(1).match(/../g).map(x=>parseInt(x,16)/255));
    loaded=current;
   }
@@ -118,34 +125,83 @@ function showMap(visible){
  $('#system').setAttribute('aria-pressed',visible);
  if(!visible)resize();
 }
+let traveling=false;
+function fly(direction){
+ if(world.hidden || reduce.matches)return;
+ draw();
+ const ghost=document.createElement('canvas');
+ ghost.width=world.width;ghost.height=world.height;
+ ghost.getContext('2d').drawImage(world,0,0);
+ ghost.className='departing';
+ globe.append(ghost);
+ const timing={duration:1250,easing:'cubic-bezier(.42,0,.25,1)'};
+ ghost.animate([
+  {transform:'translateY(0) scale(1)',opacity:1},
+  {transform:'translateY('+(-direction*115)+'%) scale(1.7)',opacity:0,offset:.65},
+  {opacity:0}
+ ],timing).onfinish=()=>ghost.remove();
+ world.animate([
+  {transform:'translateY('+(direction*82)+'%) scale(.08)',opacity:0},
+  {transform:'translateY('+(direction*40)+'%) scale(.21)',opacity:1,offset:.46},
+  {transform:'translateY(0) scale(1)',opacity:1}
+ ],timing);
+ $('#stars').animate([{transform:'none'},{transform:'scale(1.35) translateY('+(-direction*10)+'%)',offset:.58},{transform:'none'}],timing);
+ const trails=$('#trails');
+ const ctx=trails.getContext('2d');
+ const w=trails.width=innerWidth,h=trails.height=innerHeight;
+ const particles=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random()+.25]);
+ const start=performance.now();
+ traveling=true;
+ function travel(now){
+  const t=Math.min(1,(now-start)/1250);
+  ctx.clearRect(0,0,w,h);
+  if(t>=1){traveling=false;return}
+  const speed=Math.sin(t*Math.PI);
+  ctx.strokeStyle='rgba(184,219,255,'+speed*.68+')';
+  ctx.beginPath();
+  for(const [x,y,z] of particles){
+   const px=x*w,py=((y+3-direction*t*z*1.6)%1)*h;
+   ctx.moveTo(px,py);ctx.lineTo(px+(x-.5)*speed*z*14,py-direction*z*speed*54);
+  }
+  ctx.stroke();requestAnimationFrame(travel);
+ }
+ requestAnimationFrame(travel);
+}
 function visit(i){
+ if(i<0||i>=planets.length)return;
+ if(!$('#planet').hidden && i!==current && !traveling)fly(Math.sign(i-current));
  if($('#planet').hidden)showMap(false);
- current=(i+8)%8;
+ current=i;
+ $('#prev').disabled=i===0;
+ $('#next').disabled=i===8;
+ $('#details').lastChild.textContent=i?' Planet details':' Sun details';
+ $('.hint').textContent=i===8?'Scroll up to return':'Scroll down to '+planets[i+1][0]+' · Drag to rotate';
+ $('.sky-label').textContent=i?'Planet profile':'Star profile';
  const [name,type,accent,desc]=planets[current];
  document.documentElement.style.setProperty('--accent',accent);
- $('#type').textContent=type+'  /  '+['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth'][current]+' from the Sun';
+ $('#type').textContent=!i?'Star  /  Journey start':type+'  /  '+['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth'][current-1]+' from the Sun';
  $('h1').textContent=name;$('h1').classList.toggle('long',name.length>5);
  $('#intro').textContent=desc;
  $('#fallback').style.backgroundImage='url('+images[current].src+')';
  world.setAttribute('aria-label','Rotating '+name);
- longitude=current===2?.06:0;latitude=.1;
+ longitude=current===3?.06:0;latitude=.1;
  [...rail.children].forEach((b,j)=>b.toggleAttribute('aria-current',j===current));
  const selected=rail.children[current];
  selected.setAttribute('aria-current','true');
  rail.scrollLeft=selected.offsetLeft-rail.offsetLeft+(selected.clientWidth-rail.clientWidth)/2;
  if(!reduce.matches){
   $('#copy').animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'});
-  $('#globe').animate([{opacity:.1,scale:.67},{opacity:1,scale:1}],{duration:720,easing:'cubic-bezier(.18,.8,.22,1)'});
  }
  draw();
 }
 planets.forEach(([name],i)=>{
  const button=document.createElement('button');
- button.innerHTML='<span class="mini '+(i===5?'ring':'')+'" style="background-image:url('+images[i].src+')"></span>'+name;
+ button.innerHTML='<span class="mini '+(i===6?'ring':'')+'" style="background-image:url('+images[i].src+')"></span>'+name;
  button.onclick=()=>visit(i);rail.append(button);
- const ring=document.createElement('i'),distance=(i+1)*11.5;
+ if(!i){$('.sun').onclick=()=>visit(0);return}
+ const ring=document.createElement('i'),distance=i*11.5;
  ring.style.width=ring.style.height=distance+'%';
- const point=button.cloneNode(true),a=[.4,3.35,1.15,4.45,2.68,5.84,2.02,5.2][i];
+ const point=button.cloneNode(true),a=[.4,3.35,1.15,4.45,2.68,5.84,2.02,5.2][i-1];
  point.style.left=(50+Math.cos(a)*distance/2)+'%';
  point.style.top=(50+Math.sin(a)*distance/2)+'%';
  point.onclick=()=>visit(i);$('#paths').append(ring,point);
@@ -154,24 +210,31 @@ $('#details').onclick=()=>{
  const [name,,, ,fact,diameter,distance,year]=planets[current];
  $('#name').textContent=name;$('#fact').textContent=fact;
  $('dl').innerHTML=[['Mean diameter',diameter.toLocaleString()+' km'],['Mean distance to Sun',distance.toLocaleString()+' million km'],['Orbital period',year.toLocaleString()+' Earth days']].map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+val+'</dd></div>').join('');
- $('#nasa').href='https://science.nasa.gov/'+(current===2?'earth/':'solar-system/planets/'+name.toLowerCase()+'/');
+ $('#nasa').href='https://science.nasa.gov/'+(current===3?'earth/':'solar-system/planets/'+name.toLowerCase()+'/');
+ if(current===0){
+  $('dl').innerHTML='<div><dt>Diameter</dt><dd>1.39 million km</dd></div><div><dt>Star type</dt><dd>Yellow dwarf</dd></div>';
+  $('#nasa').href='https://science.nasa.gov/sun/';
+ }
  dialog.showModal();
 };
 $('#close').onclick=()=>dialog.close();
 $('#prev').onclick=()=>visit(current-1);$('#next').onclick=()=>visit(current+1);
 $('#system').onclick=()=>showMap(true);$('#explore').onclick=()=>showMap(false);
-$('.logo').onclick=()=>visit(2);
+$('.logo').onclick=()=>visit(0);
 let lastTravel=-1000,scrollAmount=0;
 window.addEventListener('wheel',e=>{
  if(dialog.open||$('#planet').hidden||e.ctrlKey||e.target.closest('footer')||innerHeight<document.body.scrollHeight)return;
  e.preventDefault();
- if(performance.now()-lastTravel<800)return;
+ if(performance.now()-lastTravel<1250)return;
  scrollAmount+=e.deltaY*(e.deltaMode?20:1);
  if(Math.abs(scrollAmount)>34){visit(current+Math.sign(scrollAmount));scrollAmount=0;lastTravel=performance.now()}
 },{passive:false});
 window.onkeydown=e=>{
  if(dialog.open)return;
- if(e.key==='ArrowRight'||e.key==='ArrowLeft')visit(current+(e.key==='ArrowRight'?1:-1));
+ if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();
+  if(!traveling)visit(current+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1));
+ }
  if(e.key==='Escape')showMap(false);
 };
 const globe=$('#globe');
@@ -182,6 +245,14 @@ globe.onpointermove=e=>{
  latitude=Math.max(-1.5,Math.min(1.5,latitude+(e.clientY-drag.clientY)*.006));drag=e;
 };
 globe.onlostpointercapture=()=>{drag=null};
+let touch;
+$('#planet').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
+$('#planet').addEventListener('touchend',e=>{
+ if(!touch||traveling)return;
+ const end=e.changedTouches[0],dy=touch.clientY-end.clientY;
+ if(Math.abs(dy)>45 && Math.abs(dy)>Math.abs(touch.clientX-end.clientX))visit(current+Math.sign(dy));
+ touch=null;
+});
 let audio;
 $('#audio').onclick=async()=>{
  if(!audio){
@@ -196,4 +267,4 @@ $('#audio').onclick=async()=>{
  const playing=audio.state==='running';
  $('#audio b').textContent=playing?'Sound on':'Sound off';$('#audio').setAttribute('aria-pressed',playing);
 };
-window.addEventListener('resize',resize);resize();visit(2);requestAnimationFrame(tick);
+window.addEventListener('resize',resize);resize();visit(0);requestAnimationFrame(tick);

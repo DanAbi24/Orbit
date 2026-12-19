@@ -184,3 +184,21 @@ button:disabled{opacity:.32;cursor:default}
  #stars{background:radial-gradient(ellipse at 50% 38%,#111e33,#03050c 76%)}
 }
 @media(prefers-reduced-motion:reduce){.target{transition:none!important}}
+
+#stars{background:radial-gradient(ellipse at center,#030711,#000 78%)}
+#world,#fallback{position:relative;z-index:1}
+#fallback{position:absolute}
+#moon{position:absolute;transform:translate(-50%,-50%);width:11.5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 104% 26%,#0001 1%,#000a 43%,#000e 80%),url(luna.webp) center/cover;box-shadow:inset -1px 0 2px #ffffff4d;pointer-events:none}
+#planet:not(.launch) #globe{left:50%;top:46%;width:min(64vw,80svh,calc((100svh - 232px)*1.13))}
+#planet:not(.launch) #copy{width:auto;position:absolute;left:0;bottom:7%;text-align:left}
+#planet:not(.launch) h1{font-size:clamp(34px,4.6vw,64px);margin:10px 0 16px}
+#planet:not(.launch) #intro{display:none}
+#planet:not(.launch) #details{background:#05080fa6;color:#ecf6ff;border:1px solid #ffffff40;font-size:14px;padding:8px 16px}
+#planet:not(.launch) .hint{left:auto;right:0;transform:none;bottom:9%}
+#planet:not(.launch) .eyebrow{font-size:10px;letter-spacing:.08em}
+@media(max-width:760px){
+ #planet:not(.launch) #globe{width:min(96vw,58svh);top:39%}
+ #planet:not(.launch) #copy{bottom:5%;left:0;transform:none;width:100%;text-align:center}
+ #planet:not(.launch) h1{font-size:40px}
+ #stars{background:radial-gradient(ellipse at 50% 45%,#09101c,#010204)}
+}

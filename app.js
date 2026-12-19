@@ -34,13 +34,16 @@ function setup(){
  uniform vec2 spin;
  uniform float rings,solar;
  uniform vec3 tint;
+ uniform float earth;
  void main(){
   vec2 p=uv*mix(1.49,2.12,rings);
   float r=length(p);
   float edge=max(0.,r-1.);
-  vec3 light=normalize(vec3(-.82,.48,.43));
+  vec3 light=normalize(vec3(.91,.34,.17-earth*.41));
   float halo=.55*exp(-edge*35.)+.14*exp(-edge*8.);
   vec4 col=vec4(tint,halo*clamp(.65-p.x*.45+p.y*.2,.05,1.));
+  vec3 air=mix(tint,vec3(.06,.63,1.),earth);
+  if(earth>.5) col=vec4(air,.62*exp(-edge*22.)+.13*exp(-edge*9.));
   if(r<1.){
    vec3 n=vec3(p,sqrt(1.-r*r));
    vec3 q=n;
@@ -50,7 +53,7 @@ function setup(){
    vec3 base=texture2D(photo,tex).rgb;
    float bright=smoothstep(-.17,.7,dot(n,light));
    float rim=pow(1.-n.z,3.)*(.22+.75*bright);
-   col=vec4(base*(.095+1.13*bright)+rim*tint,1.);
+   col=vec4(base*(.15+1.03*bright)+air*(rim+earth*.48*pow(1.-n.z,2.)),1.);
   }
   if(solar>.5){
    float rays=.82+.12*sin(atan(p.y,p.x)*59.+spin.x*25.)+.06*sin(atan(p.y,p.x)*143.);
@@ -86,6 +89,7 @@ function setup(){
   if(loaded!==current){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
    gl.uniform1f(solar,current===0?1:0);
+   gl.uniform1f(uniform('earth'),current===3?1:0);
    gl.uniform1f(rings,current===6?1:0);
    gl.uniform3fv(tint,planets[current][2].slice(1).match(/../g).map(x=>parseInt(x,16)/255));
    loaded=current;
@@ -104,16 +108,23 @@ function resize(){
  if(size){world.width=world.height=size;gl?.viewport(0,0,size,size)}
  const stars=$('#stars'),ctx=stars.getContext('2d');
  stars.width=innerWidth;stars.height=innerHeight;
- for(let i=0;i<innerWidth*innerHeight/1450;i++){
-  ctx.fillStyle='rgba(195,221,255,'+Math.random()*.74+')';
-  ctx.beginPath();ctx.arc(Math.random()*innerWidth,Math.random()*innerHeight,Math.random()**4+0.32,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<innerWidth*innerHeight/160;i++){
+  ctx.fillStyle='rgba(195,221,255,'+Math.random()**3*.66+.055+')';
+  ctx.beginPath();ctx.arc(Math.random()*innerWidth,Math.random()*innerHeight,Math.random()**6*.89+0.27,0,Math.PI*2);ctx.fill();
  }
  draw();
 }
+const moon=$('#moon');
 function tick(time){
  const dt=Math.min(60,time-frame);frame=time;
  if(!$('#planet').hidden&&!traveling&&current!==0){
   if(!drag&&!reduce.matches)longitude+=dt*.000018;
+  if(current===3){
+   const angle=reduce.matches?0:time*.000097;
+   moon.style.left=(50+43*Math.cos(angle))+'%';
+   moon.style.top=(50+12*Math.sin(angle)+4*Math.cos(angle))+'%';
+   moon.style.zIndex=Math.sin(angle)>0?'2':'0';
+  }
   draw();
  }
  requestAnimationFrame(tick);
@@ -262,7 +273,9 @@ function visit(i){
 function arrive(i){
  if($('#planet').hidden)showMap(false);
  current=i;
+ $('#moon').hidden=i!==3;
  launchView();
+ resize();
  $('#prev').disabled=i===0;
  $('#next').disabled=i===8;
  $('#details').lastChild.textContent=i?' Planet details':' Sun details';
@@ -359,4 +372,7 @@ $('#audio').onclick=async()=>{
  const playing=audio.state==='running';
  $('#audio b').textContent=playing?'Sound on':'Sound off';$('#audio').setAttribute('aria-pressed',playing);
 };
-window.addEventListener('resize',()=>{resize();if(!traveling)launchView()});resize();visit(0);requestAnimationFrame(tick);
+window.addEventListener('resize',()=>{resize();if(!traveling)launchView()});resize();
+const startAt=planets.findIndex(([name])=>name.toLowerCase()===location.hash.slice(1).toLowerCase());
+arrive(Math.max(0,startAt));
+requestAnimationFrame(tick);

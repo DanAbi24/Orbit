@@ -94,14 +94,14 @@ function setup(){
    gl.uniform3fv(tint,planets[current][2].slice(1).match(/../g).map(x=>parseInt(x,16)/255));
    loaded=current;
   }
-  gl.uniform2f(spin,longitude,latitude);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform2f(spin,longitude+yaw,latitude+pitch);gl.drawArrays(gl.TRIANGLES,0,3);
  };
 }
 let draw;
 try{if(gl)draw=setup()}catch(error){console.warn(error)}
 if(!draw){
  world.hidden=true;$('#fallback').hidden=false;
- draw=()=>{$('#fallback').style.backgroundPosition=(longitude*100)+'% center'};
+ draw=()=>{$('#fallback').style.backgroundPosition=((longitude+yaw)*100)+'% center'};
 }
 function resize(){
  const size=Math.round(Math.min(1700,$('#globe').clientWidth*devicePixelRatio));
@@ -114,17 +114,55 @@ function resize(){
  }
  draw();
 }
-const moon=$('#moon');
+// Representative natural satellites. Sizes and periods are compressed for viewing.
+const satellites=[
+ [],[],[],[['Moon',11.5,'#c5c2be']],
+ [['Phobos',5,'#ad8a71'],['Deimos',3.6,'#d8b694']],
+ [['Io',5,'#f6ce64'],['Europa',4.5,'#f2d9ae'],['Ganymede',7,'#998979'],['Callisto',6,'#9f9a95']],
+ [['Enceladus',3.6,'#d7f4ff'],['Rhea',4.3,'#bbc2d1'],['Titan',8,'#e7a74b'],['Iapetus',4,'#af9c86']],
+ [['Miranda',3,'#b2abac'],['Ariel',4,'#bac8da'],['Umbriel',4,'#858195'],['Titania',5,'#cbbdb3'],['Oberon',5,'#ae9d94']],
+ [['Proteus',3.5,'#a6a6ac'],['Triton',7,'#decaca'],['Nereid',3,'#afbcd1']]
+];
+let moons=[],yaw=0,pitch=0,aimX=0,aimY=0,coast=0,orbitTime=0;
+function loadMoons(){
+ for(const moon of moons)moon.remove();
+ moons=satellites[current].map(([name,size,color],index)=>{
+  const moon=document.createElement('div');
+  moon.className='satellite';
+  moon.title=name;
+  moon.setAttribute('role','img');
+  moon.setAttribute('aria-label',name);
+  moon.style.width=size+'%';
+  moon.style.backgroundColor=color;
+  if(current===3)moon.classList.add('lunar');
+  if(current===4)moon.style.borderRadius='43% 56% 39% 65%';
+  globe.append(moon);
+  return moon;
+ });
+}
 function tick(time){
  const dt=Math.min(60,time-frame);frame=time;
  if(!$('#planet').hidden&&!traveling&&current!==0){
-  if(!drag&&!reduce.matches)longitude+=dt*.000018;
-  if(current===3){
-   const angle=reduce.matches?0:time*.000097;
-   moon.style.left=(50+43*Math.cos(angle))+'%';
-   moon.style.top=(50+12*Math.sin(angle)+4*Math.cos(angle))+'%';
-   moon.style.zIndex=Math.sin(angle)>0?'2':'0';
+  const follow=1-Math.exp(-dt/180);
+  yaw+=(aimX-yaw)*follow;
+  pitch+=(aimY-pitch)*follow;
+  if(!reduce.matches){
+   orbitTime+=dt;
+   if(!drag){
+    longitude+=dt*(.000018+coast);
+    coast*=Math.exp(-dt/410);
+   }
   }
+  moons.forEach((moon,i)=>{
+   const direction=moon.title==='Triton'?-1:1;
+   const angle=i*2.4+.17+direction*orbitTime*.000105/(1+i*.46)+yaw*6.283;
+   const radius=moons.length===1?43:36+i*10/(moons.length-1);
+   const depth=Math.sin(angle);
+   const tilt=.32+.12*i+pitch+latitude*.45;
+   moon.style.left=(50+radius*Math.cos(angle))+'%';
+   moon.style.top=(50+radius*depth*Math.sin(tilt))+'%';
+   moon.style.zIndex=depth*Math.cos(tilt)>0?'2':'0';
+  });
   draw();
  }
  requestAnimationFrame(tick);
@@ -273,13 +311,14 @@ function visit(i){
 function arrive(i){
  if($('#planet').hidden)showMap(false);
  current=i;
- $('#moon').hidden=i!==3;
+ yaw=pitch=aimX=aimY=coast=0;
+ loadMoons();
  launchView();
  resize();
  $('#prev').disabled=i===0;
  $('#next').disabled=i===8;
  $('#details').lastChild.textContent=i?' Planet details':' Sun details';
- $('.hint').textContent=i===8?'Scroll up to return':'Scroll down to '+planets[i+1][0]+' · Drag to rotate';
+ $('.hint').textContent=i===8?'Scroll up to return':'Scroll down to '+planets[i+1][0]+' · Move or drag to rotate';
  $('.sky-label').textContent=i?'Planet profile':'Star profile';
  const [name,type,accent,desc]=planets[current];
  document.documentElement.style.setProperty('--accent',accent);
@@ -319,6 +358,10 @@ $('#details').onclick=()=>{
   $('dl').innerHTML='<div><dt>Diameter</dt><dd>1.39 million km</dd></div><div><dt>Star type</dt><dd>Yellow dwarf</dd></div>';
   $('#nasa').href='https://science.nasa.gov/sun/';
  }
+ if(current){
+  const names=satellites[current].map(([name])=>name);
+  $('#fact').textContent+=' '+(names.length?'Moons shown: '+names.join(', ')+'. Sizes and orbits are illustrative.':'This planet has no natural moons.');
+ }
  dialog.showModal();
 };
 $('#close').onclick=()=>dialog.close();
@@ -343,15 +386,28 @@ window.onkeydown=e=>{
  if(e.key==='Escape')showMap(false);
 };
 const globe=$('#globe');
-globe.onpointerdown=e=>{drag=e;globe.setPointerCapture(e.pointerId)};
+window.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||drag||traveling||!current||dialog.open||reduce.matches||$('#planet').hidden)return;
+ aimX=Math.atan((e.clientX/innerWidth-.5)*5)/(2*Math.PI);
+ aimY=Math.atan((e.clientY/innerHeight-.5)*4);
+});
+globe.onpointerdown=e=>{
+ if(drag)return;
+ coast=0;
+ drag=e;globe.setPointerCapture(e.pointerId)};
 globe.onpointermove=e=>{
  if(!drag||drag.pointerId!==e.pointerId)return;
- longitude-=(e.clientX-drag.clientX)/globe.clientWidth;
- latitude=Math.max(-1.5,Math.min(1.5,latitude+(e.clientY-drag.clientY)*.006));drag=e;
+ const change=(drag.clientX-e.clientX)/globe.clientWidth;
+ coast=Math.max(-.0015,Math.min(.0015,change/Math.max(8,e.timeStamp-drag.timeStamp)));
+ longitude+=change;
+ latitude=Math.max(-1.5,Math.min(1.5,latitude+(e.clientY-drag.clientY)*.009));drag=e;
 };
-globe.onlostpointercapture=()=>{drag=null};
+globe.onlostpointercapture=e=>{
+ if(drag && e.timeStamp-drag.timeStamp>90)coast=0;
+ drag=null;
+};
 let touch;
-$('#planet').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
+$('#planet').addEventListener('touchstart',e=>{touch=globe.contains(e.target)?null:e.touches[0]},{passive:true});
 $('#planet').addEventListener('touchend',e=>{
  if(!touch||traveling)return;
  const end=e.changedTouches[0],dy=touch.clientY-end.clientY;

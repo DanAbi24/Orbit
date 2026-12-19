@@ -202,3 +202,5 @@ button:disabled{opacity:.32;cursor:default}
  #planet:not(.launch) h1{font-size:40px}
  #stars{background:radial-gradient(ellipse at 50% 45%,#09101c,#010204)}
 }
+
+@media(max-width:760px){#planet:not(.launch) .hint{display:none}}

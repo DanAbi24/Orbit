@@ -85,7 +85,7 @@ function setup(){
  let loaded=-1;
  return ()=>{
   const img=images[current];
-  if(!img.naturalWidth)return;
+  if(!img.naturalWidth){gl.clear(gl.COLOR_BUFFER_BIT);return;}
   if(loaded!==current){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
    gl.uniform1f(solar,current===0?1:0);
@@ -109,7 +109,7 @@ function resize(){
  const stars=$('#stars'),ctx=stars.getContext('2d');
  stars.width=innerWidth;stars.height=innerHeight;
  for(let i=0;i<innerWidth*innerHeight/160;i++){
-  ctx.fillStyle='rgba(195,221,255,'+Math.random()**3*.66+.055+')';
+  ctx.fillStyle='rgba(195,221,255,'+(.07+Math.random()**3*.68)+')';
   ctx.beginPath();ctx.arc(Math.random()*innerWidth,Math.random()*innerHeight,Math.random()**6*.89+0.27,0,Math.PI*2);ctx.fill();
  }
  draw();
@@ -372,7 +372,7 @@ $('#audio').onclick=async()=>{
  const playing=audio.state==='running';
  $('#audio b').textContent=playing?'Sound on':'Sound off';$('#audio').setAttribute('aria-pressed',playing);
 };
-window.addEventListener('resize',()=>{resize();if(!traveling)launchView()});resize();
+window.addEventListener('resize',()=>{resize();if(!traveling)launchView()});
 const startAt=planets.findIndex(([name])=>name.toLowerCase()===location.hash.slice(1).toLowerCase());
 arrive(Math.max(0,startAt));
 requestAnimationFrame(tick);
